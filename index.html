@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>شيك ليست الصيانة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9edf1;--card:#fff;--ink:#14213d;--mut:#5b6678;--line:#cfd6df;--acc:#f2c200;--ok:#16794a;--bad:#c62828;--okbg:#dff3e8;--badbg:#fbe3e3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1622;--card:#182233;--ink:#e8edf5;--mut:#9aa6b8;--line:#2b384d;--okbg:#12362a;--badbg:#431a1a;--ok:#5ad19a;--bad:#ff7b7b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1622;--card:#182233;--ink:#e8edf5;--mut:#9aa6b8;--line:#2b384d;--okbg:#12362a;--badbg:#431a1a;--ok:#5ad19a;--bad:#ff7b7b}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 Cairo,Tahoma,sans-serif}
+header{background:var(--ink);color:#fff;padding:14px 16px;border-bottom:5px solid var(--acc);display:flex;gap:10px;align-items:center}
+header h1{font-size:18px;margin:0;flex:1}header a{color:var(--acc);text-decoration:none;font-weight:700}
+main{max-width:640px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:12px}
+.m{display:flex;gap:10px;align-items:center}.m b{flex:1;font-size:17px}.m small{display:block;color:var(--mut);font-weight:400}
+button,.btn{font:600 15px Cairo,Tahoma,sans-serif;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:6px;padding:8px 12px;cursor:pointer;text-decoration:none}
+.pri{background:var(--acc);color:#14213d;border-color:#14213d;width:100%;font-size:17px;padding:12px}
+h2{font-size:16px;margin:18px 0 8px;border-inline-start:5px solid var(--acc);padding-inline-start:8px}
+.row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row .l{flex:1}.row .l small{color:var(--mut);display:block;line-height:1.3}
+.seg{display:flex;gap:6px}.seg button{padding:6px 10px;min-width:62px}
+.seg .on.g{background:var(--ok);color:#fff;border-color:var(--ok)}.seg .on.b{background:var(--bad);color:#fff;border-color:var(--bad)}
+input,textarea{font:400 16px Cairo,Tahoma,sans-serif;width:100%;padding:9px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.num{width:92px}.num.hi{border-color:var(--bad);background:var(--badbg)}
+.qr{text-align:center}.qr svg{width:230px;height:230px;background:#fff;padding:10px;border-radius:4px}
+.qr code{display:block;direction:ltr;word-break:break-all;font-size:12px;color:var(--mut);margin-top:8px}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;font-weight:700}.tg{background:var(--okbg);color:var(--ok)}.tb{background:var(--badbg);color:var(--bad)}
+.err{color:var(--bad);font-weight:600;margin:8px 0}.mut{color:var(--mut)}
+.bar{display:flex;gap:8px;margin-bottom:12px}.bar>*{flex:1}
+
+.ed input{margin:3px 0}.ed .r{display:flex;gap:6px;align-items:center}.ed .r input{flex:1}.ed .r .num{flex:0 0 70px;width:70px}.x{border-color:var(--bad);color:var(--bad);padding:4px 10px}.sm{font-size:14px;padding:5px 9px}</style>
+<script>window.onerror=function(m){var a=document.getElementById("app");if(a)a.innerHTML="<p style=\"color:#c62828\">خطأ: "+m+"</p>"}</script>
+</head>
+<body>
+<header><h1 id="ttl">شيك ليست الصيانة</h1><a href="#" id="back" hidden>الرئيسية</a><a href="#" id="out" hidden>خروج</a></header>
+<main id="app"><p class="mut">جاري التحميل…</p></main>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),ttl=$('#ttl'),back=$('#back');
+let db=null,user=null,admin=false,MACH={},loaded=false,view='',ed=null,unsub=null,cur={},last=null,delAsk=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const base=()=>location.href.split('#')[0];
+const ids=()=>Object.keys(MACH).sort((a,b)=>(MACH[a].o||0)-(MACH[b].o||0));
+const bar=(t,b)=>{ttl.textContent=t;back.hidden=!b};
+const CFG={apiKey:"AIzaSyDpJORfRrcvp_kw39utzIbseI4qK_RpwWo",authDomain:"art-check-list.firebaseapp.com",projectId:"art-check-list",appId:"1:972172905579:web:dc0870aaf438d95280352e"};
+const ADMINS=["omarelmahdy181@gmail.com"];
+const SEED={"kiln": {"name": "الأفران", "info": "إدارة الكهرباء والطاقة", "o": 1, "sections": [{"title": "المراوح — صوت المحرك", "items": [{"t": "c", "n": "M1 مروحة المدخنة"}, {"t": "c", "n": "M2 مروحة الهواء المساعد"}, {"t": "c", "n": "M3 مروحة الهواء المفاجئ"}, {"t": "c", "n": "M4 مروحة التبريد النهائي"}, {"t": "c", "n": "M5 مروحة سحب الهواء الساخن"}, {"t": "c", "n": "M10 مروحة التبريد الغير مباشر"}, {"t": "c", "n": "M95 مروحة سحب التبريد النهائي"}]}, {"title": "محركات الجر", "items": [{"t": "c", "n": "M11:31 محركات الجر"}]}, {"title": "البرشرات", "items": [{"t": "c", "n": "البرشر SP1"}, {"t": "c", "n": "البرشر SP2"}, {"t": "c", "n": "البرشر SP5"}, {"t": "c", "n": "البرشر SP6"}, {"t": "c", "n": "البرشر SP20"}, {"t": "c", "n": "البرشر SP7"}, {"t": "c", "n": "البرشر SP8"}, {"t": "c", "n": "البرشر SP92"}, {"t": "c", "n": "البرشر SP18"}]}]}, "press": {"name": "التربية (Check list 2)", "info": "إدارة الكهرباء والطاقة", "o": 2, "sections": [{"title": "اللوحة العمومية", "items": [{"t": "c", "n": "مكونات اللوحة"}, {"t": "c", "n": "نظافة اللوحة"}, {"t": "c", "n": "الأمبير العمومي"}, {"t": "c", "n": "الاهتزاز"}]}, {"title": "موتور المروحة", "items": [{"t": "c", "n": "صوت بلي والاهتزاز"}, {"t": "c", "n": "الاهتزاز"}]}, {"title": "طلمبة الفلتر", "items": [{"t": "c", "n": "صوت بلي"}, {"t": "c", "n": "الأمبير"}, {"t": "c", "n": "الاهتزاز"}]}, {"title": "لوحة البرنر وموتور البرنر", "items": [{"t": "c", "n": "مكونات اللوحة"}, {"t": "c", "n": "نظافة اللوحة"}, {"t": "c", "n": "المروحة"}, {"t": "c", "n": "مراجعة التوصيل"}]}, {"title": "الثرمو كابلات", "items": [{"t": "c", "n": "عدادات الحرارة"}, {"t": "c", "n": "حالة الثرمو كابل"}, {"t": "c", "n": "المعايرة"}]}, {"title": "جهاز الضغط والبرشرات", "items": [{"t": "c", "n": "المسجل"}, {"t": "c", "n": "العداد"}, {"t": "c", "n": "التأكد من الضبط"}, {"t": "c", "n": "نظافة البرشر"}]}]}, "mill": {"name": "الطاحونة", "info": "إدارة الكهرباء والطاقة", "o": 3, "sections": [{"title": "ثرمو كابل — الحد الأقصى 40°م", "items": [{"t": "n", "n": "BT77 ثرمو كابل المدخل", "max": 40, "u": "°C"}, {"t": "n", "n": "BT78 البلية", "max": 40, "u": "°C"}]}, {"title": "الكراسي — الحد الأقصى 50°م", "items": [{"t": "n", "n": "BT179A كرسي 1", "max": 50, "u": "°C"}, {"t": "n", "n": "BT179B كرسي 2", "max": 50, "u": "°C"}, {"t": "n", "n": "BT279A كرسي 1", "max": 50, "u": "°C"}, {"t": "n", "n": "BT279B كرسي 2", "max": 50, "u": "°C"}]}, {"title": "الجيربوكس — الحد الأقصى 55°م", "items": [{"t": "n", "n": "BT76A جيربوكس", "max": 55, "u": "°C"}, {"t": "n", "n": "BT76B جيربوكس", "max": 55, "u": "°C"}]}, {"title": "حرارة المحركات — الحد الأقصى 95°م", "items": [{"t": "n", "n": "ST811", "max": 95, "u": "°C"}, {"t": "n", "n": "ST812", "max": 95, "u": "°C"}, {"t": "n", "n": "ST813", "max": 95, "u": "°C"}, {"t": "n", "n": "ST711", "max": 95, "u": "°C"}, {"t": "n", "n": "ST712", "max": 95, "u": "°C"}, {"t": "n", "n": "ST713", "max": 95, "u": "°C"}]}, {"title": "كيلو وات المحركات (105 KW)", "items": [{"t": "n", "n": "PWM1 أمامي", "max": 105, "u": "KW"}, {"t": "n", "n": "PWM2 خلفي", "max": 105, "u": "KW"}]}, {"title": "الزيت والسخانات", "items": [{"t": "c", "n": "مستوى زيت الجيربوكس"}, {"t": "c", "n": "بوكس زيت البلية الأمامية"}, {"t": "c", "n": "بوكس زيت البلية الخلفية"}, {"t": "c", "n": "سخان EH77"}, {"t": "c", "n": "سخان EH78"}]}]}, "kerajet": {"name": "Kera Jet", "info": "Project: Jet — أدخل الـ S/N في الملاحظات", "o": 4, "sections": [{"title": "الكهرباء", "items": [{"t": "c", "n": "UPS"}, {"t": "c", "n": "الفلتر"}, {"t": "c", "n": "الكبلت"}, {"t": "c", "n": "CT"}, {"t": "c", "n": "الريفلت"}]}, {"title": "الحرارة", "items": [{"t": "n", "n": "حرارة الأوان", "max": 80, "u": "°C"}, {"t": "n", "n": "حرارة الغرفة", "max": 45, "u": "°C"}, {"t": "n", "n": "حرارة مياه", "max": 40, "u": "°C"}, {"t": "n", "n": "حرارة الكارت", "max": 60, "u": "°C"}]}, {"title": "السخانات والألوان", "items": [{"t": "c", "n": "سخان الفلتر"}, {"t": "c", "n": "سخان اللون"}, {"t": "c", "n": "قلب اللون"}, {"t": "c", "n": "عمل تست"}]}, {"title": "الطلمبات والهواء", "items": [{"t": "c", "n": "طلمبة الفرغ"}, {"t": "c", "n": "طلمبة الدخل"}, {"t": "c", "n": "الكلور"}, {"t": "c", "n": "ضغط هواء الماكينة"}, {"t": "c", "n": "Baukap"}]}, {"title": "النظافة والربط", "items": [{"t": "c", "n": "نظافة الماكينة"}, {"t": "c", "n": "مراوح التبريد"}, {"t": "c", "n": "ربط الماكينة بالخط"}]}]}};
+const load=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('تعذر تحميل: '+src));document.head.appendChild(e)});
+let auth,unsubM=null;
+function boot(){
+try{firebase.initializeApp(CFG);auth=firebase.auth();db=firebase.firestore()}catch(e){app.innerHTML='<p class="err">تعذر تشغيل Firebase: '+esc(e.message)+'</p>'}
+$('#out').onclick=e=>{e.preventDefault();auth.signOut()};
+function login(msg){
+ bar('تسجيل الدخول',false);$('#out').hidden=true;
+ app.innerHTML=`<div class="card"><label>البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autocomplete="username"><label>كلمة المرور</label><input id="pw" type="password" dir="ltr" autocomplete="current-password"><div class="err" id="err">${esc(msg||'')}</div><button class="pri" id="go">دخول</button></div>`;
+ $('#go').onclick=()=>auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(()=>{$('#err').textContent='البريد أو كلمة المرور غلط.'});
+}
+if(auth)auth.onAuthStateChanged(u=>{
+ if(unsubM){unsubM();unsubM=null}
+ if(!u){loaded=false;user=null;admin=false;login();return}
+ user=u;admin=ADMINS.map(x=>x.toLowerCase()).includes((u.email||'').toLowerCase());$('#out').hidden=false;
+ app.innerHTML='<p class="mut">جاري التحميل…</p>';
+ unsubM=db.collection('machines').onSnapshot(sn=>{MACH={};sn.docs.forEach(d=>MACH[d.id]=d.data());const f=!loaded;loaded=true;if(f||view==='home')route()},()=>{app.innerHTML='<p class="err">تعذر تحميل البيانات. تأكد من قواعد Firestore.</p>'});
+});
+}
+function home(){
+ view='home';bar('شيك ليست الصيانة',false);
+ const l=ids();
+ app.innerHTML=(l.length?'<p class="mut">اختر ماكينة، أو امسح الـ QR الملصق عليها بكاميرا الموبايل.</p>':'<p class="mut">مفيش ماكينات لسه.'+(admin?' أضف أول ماكينة.':'')+'</p>')+
+ l.map(i=>`<div class="card m"><b>${esc(MACH[i].name)}<small>${esc(MACH[i].info)}</small></b><a class="btn" href="#${i}">فتح</a><a class="btn" href="#qr-${i}">QR</a></div>`).join('')+
+ (admin&&!l.length?'<button class="pri" data-act="seed" style="margin-bottom:12px">تحميل الماكينات الجاهزة</button>':'')+'<div class="bar"><a class="btn" style="text-align:center" href="#records">التسجيلات</a>'+(admin?'<button data-act="newm">+ ماكينة جديدة</button>':'')+'</div>';
+}
+async function qr(id){
+ const m=MACH[id];if(!m)return home();bar('QR — '+m.name,true);
+ const url=base()+'#'+id;let img='<p class="mut">تعذر تحميل مولّد الـ QR، استخدم الرابط.</p>';
+ try{if(typeof qrcode==='undefined')await load('https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js');const q=qrcode(0,'M');q.addData(url);q.make();img=q.createSvgTag(5,0)}catch(e){}
+ app.innerHTML=`<div class="card qr">${img}<h2 style="border:0">${esc(m.name)}</h2><span class="mut">صوّر الشاشة واطبعها وألصقها على الماكينة</span><code>${esc(url)}</code></div><a class="btn" style="display:block;text-align:center" href="#${id}">فتح الشيك ليست</a>`;
+}
+function form(id){
+ const m=MACH[id];view='form';bar(m.name,true);cur={};let tn='';try{tn=localStorage.getItem('tech')||''}catch(e){}
+ let h=`<div class="card"><b>${esc(m.name)}</b><br><span class="mut">${esc(m.info)}</span>${admin?` <a class="btn sm" href="#edit-${id}">تعديل</a>`:''}</div><label>اسم الفني</label><input id="tech" value="${esc(tn)}" placeholder="الاسم أو الكود">`;
+ (m.sections||[]).forEach((s,si)=>{h+=`<h2>${esc(s.title)}</h2><div class="card">`;
+  (s.items||[]).forEach((it,ii)=>{const k=si+'-'+ii;
+   h+=`<div class="row"><div class="l">${esc(it.n)}${it.t==='n'?`<small>الحد الأقصى ${esc(it.max)} ${esc(it.u)}</small>`:''}</div>`+
+   (it.t==='c'?`<div class="seg" data-k="${k}"><button class="g" data-v="1">سليم</button><button class="b" data-v="0">عطل</button></div>`:`<input class="num" type="number" inputmode="decimal" data-k="${k}" data-max="${esc(it.max)}">`)+'</div>'});
+  h+='</div>'});
+ h+='<h2>ملاحظات</h2><textarea id="note" rows="3"></textarea><div class="err" id="err"></div><button class="pri" id="sub">حفظ التسجيل</button>';
+ app.innerHTML=h;
+ app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{const p=b.parentNode;p.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cur[p.dataset.k]=+b.dataset.v});
+ app.querySelectorAll('.num').forEach(i=>i.oninput=()=>{cur[i.dataset.k]=i.value===''?undefined:+i.value;i.classList.toggle('hi',i.value!==''&&+i.value>+i.dataset.max)});
+ $('#sub').onclick=async()=>{
+  const tech=$('#tech').value.trim(),err=$('#err');
+  if(!tech){err.textContent='اكتب اسم الفني.';return}
+  const items=[];let miss=0;
+  (m.sections||[]).forEach((s,si)=>(s.items||[]).forEach((it,ii)=>{const v=cur[si+'-'+ii];if(v===undefined){miss++;return}
+   items.push(it.t==='c'?{n:it.n,v:v?'سليم':'عطل',bad:!v}:{n:it.n,v:v+' '+it.u,bad:v>it.max})}));
+  if(miss){err.textContent='باقي '+miss+' بند بدون إجابة.';return}
+  try{localStorage.setItem('tech',tech)}catch(e){}
+  const r={m:id,mn:m.name,by:user.email,tech,note:$('#note').value.trim(),at:new Date().toISOString(),items};
+  $('#sub').disabled=true;
+  try{await db.doc('records/r'+Date.now().toString(36)).set(r);last=r;location.hash='done-'+id}
+  catch(e){err.textContent='تعذر الحفظ: '+(e.message||'خطأ')+'. ';$('#sub').disabled=false}
+ };
+}
+function done(id){
+ bar('تم الحفظ',true);const n=last?last.items.filter(i=>i.bad).length:0;
+ app.innerHTML=`<div class="card"><h2 style="border:0;margin:0">تم حفظ التسجيل</h2><p>${n?`<span class="tag tb">${n} بند خارج الحدود أو عطل</span>`:'<span class="tag tg">كل البنود سليمة</span>'}</p></div><a class="btn" style="display:block;text-align:center" href="#records">عرض التسجيلات</a>`;
+}
+function records(){
+ view='records';bar('التسجيلات',true);app.innerHTML='<p class="mut">جاري التحميل…</p>';
+ unsub=db.collection('records').orderBy('at','desc').limit(50).onSnapshot(s=>{
+  if(view!=='records')return;
+  app.innerHTML=s.docs.length?s.docs.map(d=>{const r=d.data(),b=(r.items||[]).filter(i=>i.bad);
+   return `<div class="card"><b>${esc(r.mn)}</b> ${b.length?`<span class="tag tb">${b.length} عطل</span>`:'<span class="tag tg">سليم</span>'}<br><span class="mut">${esc(r.tech)} — ${esc(new Date(r.at).toLocaleString('ar-EG'))}</span>${b.map(i=>`<div class="err" style="margin:2px 0">${esc(i.n)}: ${esc(i.v)}</div>`).join('')}${r.note?`<div>${esc(r.note)}</div>`:''}</div>`}).join(''):'<p class="mut">مفيش تسجيلات لسه.</p>';
+ },()=>{app.innerHTML='<p class="err">تعذر تحميل التسجيلات.</p>'});
+}
+function edit(id){
+ if(!admin||!MACH[id]){location.hash=id;return}
+ view='edit';bar('تعديل الماكينة',true);
+ if(!ed||ed.id!==id){ed={id,d:JSON.parse(JSON.stringify(MACH[id]))};delAsk=false}
+ draw();
+}
+function draw(){
+ const d=ed.d;let h=`<div class="card ed"><label>اسم الماكينة</label><input id="en" value="${esc(d.name)}"><label>وصف / القسم</label><input id="ei" value="${esc(d.info)}"></div>`;
+ d.sections.forEach((s,a)=>{h+=`<div class="card ed"><div class="r"><input data-s="${a}" value="${esc(s.title)}" placeholder="اسم القسم"><button class="x" data-act="ds" data-a="${a}">حذف القسم</button></div>`;
+  s.items.forEach((it,b)=>{h+=`<div class="r"><input data-i="${a}.${b}.n" value="${esc(it.n)}" placeholder="البند">`+(it.t==='n'?`<input class="num" type="number" data-i="${a}.${b}.max" value="${esc(it.max)}" title="الحد الأقصى"><input class="num" data-i="${a}.${b}.u" value="${esc(it.u)}" title="الوحدة">`:'')+`<button class="x" data-act="di" data-a="${a}" data-b="${b}">×</button></div>`});
+  h+=`<div class="bar"><button class="sm" data-act="ac" data-a="${a}">+ بند سليم/عطل</button><button class="sm" data-act="an" data-a="${a}">+ بند رقمي</button></div></div>`});
+ h+=`<button data-act="as" style="width:100%;margin-bottom:12px">+ قسم جديد</button><button class="pri" data-act="save">حفظ التعديلات</button><div class="err" id="err"></div><button class="x" style="width:100%;margin-top:10px" data-act="delm">${delAsk?'اضغط تاني لتأكيد حذف الماكينة':'حذف الماكينة'}</button>`;
+ app.innerHTML=h;
+}
+function sync(){
+ ed.d.name=$('#en').value;ed.d.info=$('#ei').value;
+ app.querySelectorAll('[data-s]').forEach(i=>ed.d.sections[+i.dataset.s].title=i.value);
+ app.querySelectorAll('[data-i]').forEach(i=>{const[a,b,f]=i.dataset.i.split('.'),it=ed.d.sections[a].items[b];it[f]=f==='max'?(+i.value||0):i.value});
+}
+app.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=+b.dataset.a,i=+b.dataset.b;
+ if(act==='newm'){const id='m'+Date.now().toString(36);await db.doc('machines/'+id).set({name:'ماكينة جديدة',info:'',o:Date.now(),sections:[]});ed=null;location.hash='edit-'+id;return}
+ if(act==='seed'){for(const[k,v]of Object.entries(SEED))await db.doc('machines/'+k).set(v);return}
+ if(view!=='edit')return;sync();
+ if(act==='ds')ed.d.sections.splice(a,1);
+ else if(act==='di')ed.d.sections[a].items.splice(i,1);
+ else if(act==='ac')ed.d.sections[a].items.push({t:'c',n:''});
+ else if(act==='an')ed.d.sections[a].items.push({t:'n',n:'',max:50,u:'°C'});
+ else if(act==='as')ed.d.sections.push({title:'قسم جديد',items:[]});
+ else if(act==='save'){try{await db.doc('machines/'+ed.id).set(ed.d);const id=ed.id;ed=null;location.hash=id}catch(x){$('#err').textContent='تعذر الحفظ: '+(x.message||'')}return}
+ else if(act==='delm'){if(!delAsk){delAsk=true;draw();return}try{await db.doc('machines/'+ed.id).delete();ed=null;location.hash=''}catch(x){$('#err').textContent='تعذر الحذف'}return}
+ draw();
+});
+function route(){
+ if(unsub){unsub();unsub=null}
+ if(!loaded)return;
+ const h=decodeURIComponent(location.hash.slice(1));
+ if(h.startsWith('qr-'))return qr(h.slice(3));
+ if(h.startsWith('edit-'))return edit(h.slice(5));
+ if(h.startsWith('done-'))return done(h.slice(5));
+ if(h==='records')return records();
+ if(MACH[h])return form(h);
+ home();window.scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+(async()=>{try{for(const f of ['app','auth','firestore'])await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-'+f+'-compat.js')}catch(e){app.innerHTML='<p class="err">'+esc(e.message)+'</p>';return}boot()})();
+</script>
+</body>
+</html>
