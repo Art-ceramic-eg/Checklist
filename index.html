@@ -79,9 +79,9 @@ function login(){
 }
 function home(){
  view='home';bar('الماكينات',false);const l=ids();
- app.innerHTML=(l.length?'':'<p class="mut">لا توجد ماكينات.'+(admin?' أضف أول ماكينة.':'')+'</p>')+
- l.map(i=>`<div class="card m"><b>${esc(MACH[i].name)}<small>${esc(MACH[i].info)}</small>${OPEN[i]?`<span class="tag tb">${OPEN[i]} عطل مفتوح</span>`:""}</b><a class="btn" href="#${i}">فتح</a><a class="btn" href="#qr-${i}">QR</a></div>`).join('')+
- `<div class="bar"><a class="btn" href="#issues">الأعطال${Object.keys(OPEN).length?" ("+Object.values(OPEN).reduce((a,b)=>a+b,0)+")":""}</a><a class="btn" href="#records">التسجيلات</a>${admin?'<a class="btn" href="#techs">الفنيين</a>':''}</div>`+(admin?'<button class="pri" data-act="newm">+ ماكينة جديدة</button>':'');
+ app.innerHTML=(l.length>6?'<input id="q" placeholder="🔍 ابحث عن ماكينة…" style="margin-bottom:12px">':'')+(l.length?'':'<p class="mut">لا توجد ماكينات.'+(admin?' أضف أول ماكينة.':'')+'</p>')+
+ l.map(i=>`<div class="card m" data-t="${esc(MACH[i].name+' '+MACH[i].info)}"><b>${esc(MACH[i].name)}<small>${esc(MACH[i].info)}</small>${OPEN[i]?`<span class="tag tb">${OPEN[i]} عطل مفتوح</span>`:""}</b><a class="btn" href="#${i}">فتح</a><a class="btn" href="#qr-${i}">QR</a></div>`).join('')+
+ `<div class="bar"><a class="btn" href="#issues">الأعطال${Object.keys(OPEN).length?" ("+Object.values(OPEN).reduce((a,b)=>a+b,0)+")":""}</a><a class="btn" href="#records">التسجيلات</a>${admin?'<a class="btn" href="#techs">الفنيين</a>':''}</div>`+(admin?'<button class="pri" data-act="newm">+ ماكينة جديدة</button><label class="btn" style="display:block;margin-top:10px">استيراد ماكينات من ملف<input type="file" accept=".json,application/json" hidden id="imp"></label>':'');
 }
 async function qr(id){
  const m=MACH[id];if(!m)return home();bar('QR — '+m.name,true);
@@ -140,9 +140,9 @@ function records(){
  view='records';bar('التسجيلات',true);app.innerHTML='<p class="mut">جاري التحميل…</p>';
  unsub=db.collection('records').orderBy('at','desc').limit(50).onSnapshot(s=>{
   if(view!=='records')return;
-  app.innerHTML=s.docs.length?s.docs.map(d=>{const r=d.data(),it=r.items||[],n=it.filter(i=>i.bad).length;let body='',sec=null;
+  app.innerHTML=(admin?'<button class="x" style="width:100%;margin-bottom:12px" data-act="wipe">مسح كل التسجيلات والأعطال والصور</button>':'')+(s.docs.length?s.docs.map(d=>{const r=d.data(),it=r.items||[],n=it.filter(i=>i.bad).length;let body='',sec=null;
    it.forEach(i=>{if(i.s&&i.s!==sec){sec=i.s;body+=`<h3>${esc(sec)}</h3>`}body+=`<div class="ir"><span>${esc(i.n)}</span><b class="${i.bad?'tb':'tg'}">${esc(i.v)}</b></div>${i.fn?`<div class="mut">↳ ${esc(i.fn)}</div>`:''}${i.ph?`<button class="sm" data-act="ph" data-id="${esc(i.ph)}">📷 عرض الصورة</button><div></div>`:''}`});
-   return `<details class="card rec"><summary><b>${esc(r.mn)}</b> ${n?`<span class="tag tb">${n} عطل</span>`:'<span class="tag tg">سليم</span>'}<br><span class="mut">${esc(r.tech)} — ${esc(new Date(r.at).toLocaleString('ar-EG'))}</span></summary><div style="margin-top:8px">${body}${r.note?`<p><b>ملاحظات:</b> ${esc(r.note)}</p>`:''}</div></details>`}).join(''):'<p class="mut">لا توجد تسجيلات.</p>';
+   return `<details class="card rec"><summary><b>${esc(r.mn)}</b> ${n?`<span class="tag tb">${n} عطل</span>`:'<span class="tag tg">سليم</span>'}<br><span class="mut">${esc(r.tech)} — ${esc(new Date(r.at).toLocaleString('ar-EG'))}</span></summary><div style="margin-top:8px">${body}${r.note?`<p><b>ملاحظات:</b> ${esc(r.note)}</p>`:''}${admin?`<button class="x sm" data-act="delr" data-id="${d.id}">حذف هذا التسجيل</button>`:''}</div></details>`}).join(''):'<p class="mut">لا توجد تسجيلات.</p>');
  },()=>{app.innerHTML='<p class="err">تعذر تحميل التسجيلات.</p>'});
 }
 function issues(){view='issues';bar('الأعطال',true);drawIssues()}
@@ -196,6 +196,10 @@ function sync(){
 }
 app.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=+b.dataset.a,i=+b.dataset.b;
+ if(act==='delr'){if(!b.dataset.c){b.dataset.c=1;b.textContent='اضغط تاني لتأكيد الحذف';return}
+ b.disabled=true;try{const id=b.dataset.id,r=(await db.doc('records/'+id).get()).data()||{},bt=db.batch();(r.items||[]).forEach(x=>{if(x.ph)bt.delete(db.doc('photos/'+x.ph))});(await db.collection('issues').where('rid','==',id).get()).docs.forEach(d=>bt.delete(d.ref));bt.delete(db.doc('records/'+id));await bt.commit()}catch(x){b.textContent='تعذر الحذف: '+(x.message||'')}return}
+ if(act==='wipe'){if(!b.dataset.c){b.dataset.c=1;b.textContent='هتمسح كل حاجة نهائيًا! اضغط تاني للتأكيد';return}
+ b.disabled=true;b.textContent='جاري المسح…';try{for(const c of ['records','issues','photos']){for(;;){const sn=await db.collection(c).limit(100).get();if(sn.empty)break;const bt=db.batch();sn.docs.forEach(d=>bt.delete(d.ref));await bt.commit()}}b.textContent='تم المسح'}catch(x){b.textContent='تعذر المسح: '+(x.message||'')}return}
  if(act==='ph'){b.textContent='جاري التحميل…';try{const d=await db.doc('photos/'+b.dataset.id).get();if(d.exists){b.nextElementSibling.innerHTML='<img class="ph" src="'+d.data().data+'">';b.remove()}else b.textContent='الصورة غير متاحة'}catch(x){b.textContent='تعذر تحميل الصورة (تحتاج اتصال)'}return}
  if(act==='if'){ifilter=b.dataset.v;drawIssues();return}
  if(act==='fix'){const id=b.dataset.id,nt=document.getElementById('fn'+id).value.trim();b.disabled=true;db.doc('issues/'+id).update({status:'fixed',fixedBy:techName||user.email,fixedAt:new Date().toISOString(),fixNote:nt}).catch(()=>{b.disabled=false});return}
@@ -210,6 +214,16 @@ app.addEventListener('click',async e=>{
  else if(act==='save'){try{await db.doc('machines/'+ed.id).set(ed.d);const id=ed.id;ed=null;location.hash=id}catch(x){$('#err').textContent='تعذر الحفظ: '+(x.message||'')}return}
  else if(act==='delm'){if(!delAsk){delAsk=true;draw();return}try{await db.doc('machines/'+ed.id).delete();ed=null;location.hash=''}catch(x){$('#err').textContent='تعذر الحذف'}return}
  draw();
+});
+app.addEventListener('input',e=>{if(e.target.id!=='q')return;const v=e.target.value.trim().toLowerCase();app.querySelectorAll('.card.m[data-t]').forEach(c=>c.style.display=c.dataset.t.toLowerCase().includes(v)?'':'none')});
+app.addEventListener('change',async e=>{
+ if(e.target.id!=='imp')return;const f=e.target.files[0];if(!f)return;
+ try{const j=JSON.parse(await f.text()),arr=Array.isArray(j)?j:Object.entries(j.machines||j).map(([id,d])=>({id,...d}));
+  if(!arr.length||arr.some(m=>!m.name||!Array.isArray(m.sections)))throw new Error('شكل الملف غير صحيح');
+  const bt=db.batch();arr.forEach((m,i)=>bt.set(db.doc('machines/'+(m.id||'m'+Date.now().toString(36)+i)),{name:m.name,info:m.info||'',o:m.o||i+1,sections:m.sections}));
+  await bt.commit();alert('تم استيراد '+arr.length+' ماكينة ✓')}
+ catch(x){alert('تعذر الاستيراد: '+(x.message||''))}
+ e.target.value='';
 });
 function route(){
  if(unsub){unsub();unsub=null}
